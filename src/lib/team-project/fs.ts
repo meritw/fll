@@ -238,6 +238,7 @@ export async function stageAllAndCommit(input: {
   message: string;
   name: string;
   email: string;
+  parent?: string[];
 }) {
   const dir = input.dir ?? REPO_DIR;
   const status = await git.statusMatrix({ fs: input.fs, dir });
@@ -259,5 +260,6 @@ export async function stageAllAndCommit(input: {
     dir,
     message: input.message,
     author: { name: input.name, email: input.email },
+    parent: input.parent,
   });
 }

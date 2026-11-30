@@ -57,7 +57,7 @@ async function conflictThenTipMoves(later: Record<string, string>) {
   });
 
   const laterSha = await commitFiles(fs, later, "after the conflict opened");
-  return { fs, base, upload, conflict, openSha: opened.headSha, laterSha };
+  return { fs, conflict, openSha: opened.headSha, laterSha };
 }
 
 async function resolve(
@@ -66,11 +66,11 @@ async function resolve(
 ) {
   return commitResolution({
     fs: s.fs,
+    openSha: s.openSha,
     headSha: s.laterSha,
-    base: s.base,
-    theirs: s.upload,
     resolutions,
     message: "Resolve conflicts from: kid",
+    laterMessage: "Keep newer team changes after: kid",
     name: "Coach",
     email: "coach@example.com",
   });

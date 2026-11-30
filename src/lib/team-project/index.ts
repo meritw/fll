@@ -705,26 +705,12 @@ async function finalizeResolvedUpload(input: {
     return { error: "Still has open conflicts." };
   }
 
-  const zipBytes = await getStorageObjectBytes(upload.objectKey);
-  if (!zipBytes) {
-    return { error: "Original upload zip is missing." };
+  if (!upload.resultCommitSha) {
+    return { error: "Upload is missing a commit sha." };
   }
-  const theirs = await unzipProjectFiles(zipBytes);
   const { fs, vol, dir, project } = await loadRepo();
   if (!project.headSha) {
     return { error: "Team project has no HEAD." };
-  }
-
-  const ours = await treeAtCommit(fs, dir, project.headSha);
-  let base: Map<string, Uint8Array>;
-  if (upload.baseSha) {
-    try {
-      base = await treeAtCommit(fs, dir, upload.baseSha);
-    } catch {
-      base = new Map(ours);
-    }
-  } else {
-    base = new Map(ours);
   }
 
   const resolutions = new Map<string, Uint8Array | null>();
@@ -743,14 +729,15 @@ async function finalizeResolvedUpload(input: {
     name: input.coachName,
     email: input.coachEmail,
   });
+  const label = upload.message || upload.fileName;
   const committed = await commitResolution({
     fs,
     dir,
+    openSha: upload.resultCommitSha,
     headSha: project.headSha,
-    base,
-    theirs,
     resolutions,
-    message: `Resolve conflicts from: ${upload.message || upload.fileName}`,
+    message: `Resolve conflicts from: ${label}`,
+    laterMessage: `Keep newer team changes after: ${label}`,
     name: author.name,
     email: author.email,
   });
