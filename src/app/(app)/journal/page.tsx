@@ -5,7 +5,7 @@ import { cn } from "cn";
 
 import { JumpToMonth } from "@/components/journal/jump-to-month";
 import { MediaGroup } from "@/components/journal/media-group";
-import { SeasonCard, type SeasonPoint } from "@/components/journal/season-card";
+import { SeasonCard } from "@/components/journal/season-card";
 import { StatusBar, StatusPill } from "@/components/journal/status-pill";
 import {
   HomeMediaCard,
@@ -16,13 +16,14 @@ import {
 } from "@/components/journal/timeline";
 import { listStudents } from "@/lib/accounts";
 import { startTodayMeeting } from "@/lib/actions";
+import { listJournalEntries, listSeasonEvents } from "@/lib/journal";
 import {
-  entryHeadline,
-  journalEntryAt,
-  listJournalEntries,
-  listSeasonEvents,
-  type JournalEntryItem,
-} from "@/lib/journal";
+  buildJournalTimeline,
+  groupByMonth,
+  journalStats,
+  seasonPoints,
+  type TimelineItem,
+} from "@/lib/journal-timeline";
 import { countMedia, listGalleryMedia, listOrphanHomeMedia } from "@/lib/media";
 import {
   findTodayMeeting,
@@ -30,13 +31,12 @@ import {
   nextSessionNumber,
   sessionLabel,
   todayKey,
-  type SessionRecord,
 } from "@/lib/meetings";
 import { isWorking, missionCode, type MissionStatus } from "@/lib/mission-status";
 import { countStatusEvents, listMissionBoard } from "@/lib/missions-board";
 import { isCoach, isParent } from "@/lib/roles";
 import { requireUser } from "@/lib/session";
-import { teamDateKey, TEAM_TIME_ZONE } from "@/lib/timezone";
+import { teamDateKey } from "@/lib/timezone";
 
 export const metadata: Metadata = {
   title: "Journal",
@@ -53,21 +53,7 @@ const FILTER_LABELS: Record<Filter, string> = {
   milestones: "Milestones",
 };
 
-type HomeMediaItem = Awaited<ReturnType<typeof listOrphanHomeMedia>>[number];
-
-type Item =
-  | { kind: "session"; at: Date; record: SessionRecord }
-  | { kind: "milestone"; at: Date; entry: JournalEntryItem }
-  | { kind: "note"; at: Date; entry: JournalEntryItem }
-  | { kind: "homeMedia"; at: Date; dayKey: string; media: HomeMediaItem[] };
-
-const monthFormat = new Intl.DateTimeFormat("en-US", {
-  timeZone: TEAM_TIME_ZONE,
-  month: "long",
-  year: "numeric",
-});
-
-function keep(item: Item, show: Filter) {
+function keep(item: TimelineItem, show: Filter) {
   if (show === "all") return true;
   if (item.kind === "milestone") {
     if (show === "milestones") return true;
@@ -132,74 +118,24 @@ export default async function JournalPage({ searchParams }: PageProps) {
   const upcomingNumber = today ? null : await nextSessionNumber();
   const todayDay = todayKey();
 
-  // Group orphan home media (Photos tab, no note) by team day for one card per day.
-  const homeMediaByDay = new Map<string, HomeMediaItem[]>();
-  for (const item of orphanHomeMedia) {
-    const key = teamDateKey(item.createdAt);
-    const list = homeMediaByDay.get(key) ?? [];
-    list.push(item);
-    homeMediaByDay.set(key, list);
-  }
-
-  // Timeline: meetings, milestones, notes not tied to a meeting, and home-only media.
-  // Meeting-linked milestones/notes use the meeting day, not insert time.
-  const all: Item[] = [
-    ...records.map((record): Item => ({ kind: "session", at: record.startsAt, record })),
-    ...entries
-      .filter((entry) => entry.milestone)
-      .map((entry): Item => ({ kind: "milestone", at: journalEntryAt(entry), entry })),
-    ...entries
-      .filter((entry) => !entry.milestone && !entry.relatedMeeting)
-      .map((entry): Item => ({ kind: "note", at: journalEntryAt(entry), entry })),
-    ...[...homeMediaByDay.entries()].map(([dayKey, media]): Item => ({
-      kind: "homeMedia",
-      dayKey,
-      at: media[0].createdAt,
-      media,
-    })),
-  ].sort((left, right) => right.at.getTime() - left.at.getTime());
-  const items = all.filter((item) => keep(item, show));
+  const items = buildJournalTimeline({ records, entries, homeMedia: orphanHomeMedia }).filter((item) =>
+    keep(item, show),
+  );
   // Records are newest first; the oldest one is where the season strip starts.
   const firstMeeting = records.at(-1);
+  const months = groupByMonth(items);
 
-  const months: { id: string; label: string; items: Item[] }[] = [];
-  for (const item of items) {
-    const key = teamDateKey(item.at).slice(0, 7);
-    const last = months.at(-1);
-    if (last?.id === `m-${key}`) {
-      last.items.push(item);
-    } else {
-      months.push({ id: `m-${key}`, label: monthFormat.format(item.at), items: [item] });
-    }
-  }
-
-  // Season strip + stats.
-  const points: SeasonPoint[] = [
-    ...entries
-      .filter((entry) => entry.milestone)
-      .map((entry) => ({
-        key: `ms-${entry.id}`,
-        dayKey: teamDateKey(journalEntryAt(entry)),
-        label: entryHeadline(entry),
-        kind: "milestone" as const,
-      })),
-    ...seasonEvents.map((event) => ({
-      key: `ev-${event.id}`,
-      dayKey: event.dayKey,
-      label: event.title,
-      kind: "event" as const,
-      eventId: event.id,
-    })),
-  ];
+  const points = seasonPoints(entries, seasonEvents);
   const counts: Record<MissionStatus, number> = { none: 0, trying: 0, some: 0, every: 0 };
   for (const item of board) counts[item.status] += 1;
   const working = board.filter((item) => isWorking(item.status)).length;
-  const stats = [
-    { value: String(records.length), label: records.length === 1 ? "meeting" : "meetings" },
-    { value: `${working} of ${board.length}`, label: "missions working" },
-    { value: String(robotCount), label: robotCount === 1 ? "robot update" : "robot updates" },
-    { value: String(mediaCount), label: "photos and videos" },
-  ];
+  const stats = journalStats({
+    meetings: records.length,
+    working,
+    missions: board.length,
+    robotUpdates: robotCount,
+    media: mediaCount,
+  });
 
   // Attendance over the last 8 meetings that took attendance (oldest → newest).
   const attendanceMeetings = records.filter((record) => record.attendees.length > 0).slice(0, 8).reverse();

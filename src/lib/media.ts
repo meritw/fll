@@ -86,6 +86,8 @@ export async function listOrphanHomeMedia() {
   }));
 }
 
+export type HomeMediaItem = Awaited<ReturnType<typeof listOrphanHomeMedia>>[number];
+
 export async function getMeetingMediaFile(id: string) {
   const row = await getDb().query.meetingMedia.findFirst({
     where: (table, { eq: equals }) => equals(table.id, id),
