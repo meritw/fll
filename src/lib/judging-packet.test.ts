@@ -168,33 +168,6 @@ describe("judging packet timeline", () => {
   });
 });
 
-describe("judging packet attendance", () => {
-  it("counts only meetings that took attendance and lists every student", () => {
-    const built = packet({
-      records: [
-        record("s3", "2026-10-20T22:00:00Z", {
-          progress: [
-            {
-              id: "p1",
-              kind: "progress",
-              body: "Built the arm",
-              createdAt: new Date("2026-10-20T22:30:00Z"),
-              authorName: "Ben",
-            },
-          ],
-        }),
-        record("s2", "2026-10-13T22:00:00Z", { attendees: [ava] }),
-        record("s1", "2026-10-06T22:00:00Z", { attendees: [ava, ben] }),
-      ],
-    });
-    assert.deepEqual(built.attendance, [
-      { id: "s-ava", name: "Ava", here: 2, of: 2 },
-      { id: "s-ben", name: "Ben", here: 1, of: 2 },
-      { id: "s-cy", name: "Cy", here: 0, of: 2 },
-    ]);
-  });
-});
-
 describe("judging packet season", () => {
   const meeting = record("s2", "2026-09-20T22:00:00Z", { sessionNumber: 3 });
   const built = packet({

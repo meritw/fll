@@ -105,7 +105,6 @@ export function JudgingPacketDocument({ packet }: { packet: JudgingPacket }) {
       <style>{PAGE_CSS}</style>
       <PacketHeader season={packet.season} today={packet.today} />
       <MissionsSection missions={packet.missions} />
-      <AttendanceSection attendance={packet.attendance} />
       <TimelineSection months={packet.months} students={packet.students} />
       <MatchPlanSection plan={packet.plan} />
       <Section title="About this journal" className="jp-keep">
@@ -210,31 +209,6 @@ function MissionsSection({ missions }: { missions: JudgingPacket["missions"] }) 
           </li>
         ))}
       </ul>
-    </Section>
-  );
-}
-
-function AttendanceSection({ attendance }: { attendance: JudgingPacket["attendance"] }) {
-  const meetings = attendance[0]?.of ?? 0;
-  return (
-    <Section title="Attendance">
-      {meetings === 0 ? (
-        <p className="text-neutral-600">No attendance taken yet.</p>
-      ) : (
-        <ul className="gap-x-6 sm:columns-2">
-          {attendance.map((person) => (
-            <li
-              key={person.id}
-              className="flex justify-between gap-2 border-b border-neutral-200 py-1 jp-keep"
-            >
-              <span className="min-w-0 truncate">{person.name}</span>
-              <span className="shrink-0 text-neutral-600 tabular-nums">
-                here {person.here} of {plural(person.of, "meeting")}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
     </Section>
   );
 }
