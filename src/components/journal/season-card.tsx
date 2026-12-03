@@ -3,17 +3,8 @@ import { cn } from "cn";
 
 import { SeasonDateForm } from "@/components/journal/season-date-form";
 import { removeSeasonDate } from "@/lib/actions";
-import { buildSeasonTimeline, LABEL_SPAN } from "@/lib/season-timeline";
+import { buildSeasonTimeline, LABEL_SPAN, seasonSummary, type SeasonPoint } from "@/lib/season-timeline";
 import { parseTeamDateKey, TEAM_TIME_ZONE, zonedDateTime } from "@/lib/timezone";
-
-export type SeasonPoint = {
-  key: string;
-  dayKey: string;
-  label: string;
-  kind: "milestone" | "event";
-  /** Season events can be removed by coaches. */
-  eventId?: string;
-};
 
 const shortDate = new Intl.DateTimeFormat("en-US", {
   timeZone: TEAM_TIME_ZONE,
@@ -45,10 +36,6 @@ function labelStyle(at: number, align: "start" | "end", lane: number) {
   };
 }
 
-function plural(count: number, one: string) {
-  return `${count} ${count === 1 ? one : `${one}s`}`;
-}
-
 export function SeasonCard({
   points,
   today,
@@ -66,9 +53,6 @@ export function SeasonCard({
   const { progress } = timeline;
   const events = points.filter((point) => point.kind === "event");
   const next = timeline.marks.find((mark) => !mark.past);
-  const summary = progress
-    ? `Week ${timeline.week} · ${progress.percent}% of the way to ${progress.endLabel} · ${plural(progress.weeksLeft, "week")} to go`
-    : `Week ${timeline.week} of the season`;
 
   return (
     <section
@@ -79,7 +63,7 @@ export function SeasonCard({
         <h2 id="season-heading" className="text-xl font-semibold">
           Season so far
         </h2>
-        <p className="text-base text-muted-foreground">{summary}</p>
+        <p className="text-base text-muted-foreground">{seasonSummary(timeline)}</p>
       </div>
 
       {/* Phones: a plain progress bar; the labelled strip needs more width. */}

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ToolChangePatch } from "@/lib/match-plan/plan";
 import type { PlanDispatch } from "@/lib/match-plan/sync";
-import { SLOT_LABELS, type Swap, type ToolChangeView } from "@/lib/match-plan/view";
+import { SLOT_LABELS, swapChange, type Swap, type ToolChangeView } from "@/lib/match-plan/view";
 
 import { FIELD_CLASS, HomePill, NumberField } from "./controls";
 
@@ -72,11 +72,10 @@ export function ToolChangeRow({ view, dispatch }: { view: ToolChangeView; dispat
   );
 }
 
-function SwapLine({ swap: { slot, off, on } }: { swap: Swap }) {
-  const change = !off ? `put on ${on}` : !on ? `take off ${off}` : `${off} → ${on}`;
+function SwapLine({ swap }: { swap: Swap }) {
   return (
     <span>
-      <span className="font-semibold">{SLOT_LABELS[slot]}:</span> {change}
+      <span className="font-semibold">{SLOT_LABELS[swap.slot]}:</span> {swapChange(swap)}
     </span>
   );
 }

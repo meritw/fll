@@ -11,6 +11,11 @@ export type TimelinePointInput = {
   kind: "milestone" | "event";
 };
 
+export type SeasonPoint = TimelinePointInput & {
+  /** Season events can be removed by coaches. */
+  eventId?: string;
+};
+
 export type TimelineMark = TimelinePointInput & {
   /** 0–1 across the axis. */
   at: number;
@@ -154,4 +159,15 @@ export function buildSeasonTimeline({
     months,
     laneCount: Math.max(1, ...lanes.map((lane) => (lane ?? -1) + 1)),
   };
+}
+
+function plural(count: number, one: string) {
+  return `${count} ${count === 1 ? one : `${one}s`}`;
+}
+
+export function seasonSummary(timeline: SeasonTimeline): string {
+  const { progress } = timeline;
+  return progress
+    ? `Week ${timeline.week} · ${progress.percent}% of the way to ${progress.endLabel} · ${plural(progress.weeksLeft, "week")} to go`
+    : `Week ${timeline.week} of the season`;
 }
