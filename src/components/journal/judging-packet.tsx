@@ -21,7 +21,38 @@ import {
 import { formatTeamStamp, parseTeamDateKey, TEAM_TIME_ZONE, zonedDateTime } from "@/lib/timezone";
 
 const PAGE_CSS = `@page { size: letter; margin: 0.5in; }
-@media print { html.dark { color-scheme: light; } html, body { background: white; } }`;
+@media print {
+  html.dark { color-scheme: light; }
+  html, body { background: white; }
+  /* Prefer breaks between units; keep photos/notes/runs intact when they fit. */
+  p, li, dd, block, figcaption, td, th {
+    orphans: 3;
+    widows: 3;
+  }
+  h1, h2, h3, h4, h5 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  img, svg, video, canvas, figure, table, thead, tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .jp-keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+  }
+  .jp-keep-after {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .jp-flow {
+    display: block !important;
+  }
+  .jp-flow > * + * {
+    margin-top: 0.4rem;
+  }
+}`;
 
 const PAPER_STATUS_CLASSES: Record<MissionStatus, string> = {
   none: "bg-[#e6ecf4] text-[#4a5a70]",
@@ -77,7 +108,7 @@ export function JudgingPacketDocument({ packet }: { packet: JudgingPacket }) {
       <AttendanceSection attendance={packet.attendance} />
       <TimelineSection months={packet.months} students={packet.students} />
       <MatchPlanSection plan={packet.plan} />
-      <Section title="About this journal" className="break-inside-avoid">
+      <Section title="About this journal" className="jp-keep">
         <p>
           Rolling Sparks coaches built a website for the team to coordinate its work through the season. Each
           team member and parent had their own login and added content during team meetings and throughout the
@@ -98,8 +129,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("mt-8 flex flex-col gap-3", className)}>
-      <h2 className="border-b-2 border-neutral-900 pb-1 text-[15pt] font-bold break-after-avoid">{title}</h2>
+    <section className={cn("mt-8 flex flex-col gap-3 jp-flow", className)}>
+      <h2 className="border-b-2 border-neutral-900 pb-1 text-[15pt] font-bold">{title}</h2>
       {children}
     </section>
   );
@@ -142,7 +173,7 @@ function PacketHeader({ season, today }: { season: JudgingPacket["season"]; toda
           <h2 className="text-[12pt] font-semibold">Season dates</h2>
           <ul className="flex flex-col">
             {season.dates.map((point) => (
-              <li key={point.key} className="flex gap-3 border-b border-neutral-200 py-0.5">
+              <li key={point.key} className="flex gap-3 border-b border-neutral-200 py-0.5 jp-keep">
                 <span className="w-28 shrink-0 text-neutral-600 tabular-nums">
                   {formatDay(point.dayKey, shortDate)}
                 </span>
@@ -171,7 +202,7 @@ function MissionsSection({ missions }: { missions: JudgingPacket["missions"] }) 
         {missions.map((mission) => (
           <li
             key={mission.number}
-            className="flex items-center gap-2 border-b border-neutral-200 py-1 break-inside-avoid"
+            className="flex items-center gap-2 border-b border-neutral-200 py-1 jp-keep"
           >
             <span className="w-8 shrink-0 font-mono text-[9pt] text-neutral-600">{missionCode(mission.number)}</span>
             <span className="min-w-0 flex-1">{mission.name}</span>
@@ -194,7 +225,7 @@ function AttendanceSection({ attendance }: { attendance: JudgingPacket["attendan
           {attendance.map((person) => (
             <li
               key={person.id}
-              className="flex justify-between gap-2 border-b border-neutral-200 py-1 break-inside-avoid"
+              className="flex justify-between gap-2 border-b border-neutral-200 py-1 jp-keep"
             >
               <span className="min-w-0 truncate">{person.name}</span>
               <span className="shrink-0 text-neutral-600 tabular-nums">
@@ -219,13 +250,13 @@ function TimelineSection({
     <Section title="Timeline" className="break-before-page print:mt-0">
       {months.length === 0 ? <p className="text-neutral-600">Nothing in the journal yet.</p> : null}
       {months.map((month) => (
-        <div key={month.id} className="flex flex-col gap-3">
-          <h3 className="mt-2 font-mono text-[10pt] font-semibold tracking-[0.1em] text-neutral-600 uppercase break-after-avoid">
+        <div key={month.id} className="flex flex-col gap-3 jp-flow">
+          <h3 className="mt-2 font-mono text-[10pt] font-semibold tracking-[0.1em] text-neutral-600 uppercase">
             {month.label}
           </h3>
-          <ol className="flex flex-col gap-4">
+          <ol className="flex flex-col gap-4 jp-flow">
             {month.items.map((item) => (
-              <li key={itemKey(item)} className="break-inside-avoid">
+              <li key={itemKey(item)}>
                 <TimelineEntry item={item} students={students} />
               </li>
             ))}
@@ -276,11 +307,11 @@ function EntryShell({
   return (
     <article
       className={cn(
-        "flex flex-col gap-1.5 border-l-4 pl-3",
+        "flex flex-col gap-1.5 border-l-4 pl-3 jp-flow",
         milestone ? "border-[#0b2a5b] bg-[#eef4fd] py-2 pr-3" : "border-neutral-300 py-0.5",
       )}
     >
-      <p className="text-[9.5pt] text-neutral-600">
+      <p className="text-[9.5pt] text-neutral-600 jp-keep jp-keep-after">
         <span className="font-semibold text-neutral-900">{entryDate.format(at)}</span> ·{" "}
         <span className={cn(milestone && "font-semibold tracking-[0.06em] text-[#0b2a5b] uppercase")}>{kind}</span>
       </p>
@@ -298,11 +329,11 @@ function NoteGroup({
 }) {
   if (items.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1 jp-flow">
       <h5 className="text-[9.5pt] font-semibold tracking-[0.06em] text-neutral-600 uppercase">{heading}</h5>
-      <ul className="flex flex-col gap-1.5">
+      <ul className="flex flex-col gap-1.5 jp-flow">
         {items.map((item) => (
-          <li key={item.id}>
+          <li key={item.id} className="jp-keep">
             {item.title ? <p className="font-semibold">{item.title}</p> : null}
             <p>
               <span className="whitespace-pre-wrap">{item.body}</span>{" "}
@@ -323,7 +354,7 @@ function EntryMedia({ media }: { media: readonly { id: string; contentType: stri
       {photos.length > 0 ? (
         <div className="grid grid-cols-4 gap-2">
           {photos.map((photo) => (
-            <figure key={photo.id} className="flex flex-col gap-1 break-inside-avoid">
+            <figure key={photo.id} className="flex flex-col gap-1 jp-keep">
               <div className="relative aspect-[4/3] overflow-hidden rounded-md border border-neutral-300 bg-neutral-100">
                 <Image
                   src={mediaThumbSrc(photo.id)}
@@ -340,7 +371,7 @@ function EntryMedia({ media }: { media: readonly { id: string; contentType: stri
         </div>
       ) : null}
       {videos.length > 0 ? (
-        <p className="text-[9.5pt] text-neutral-600">
+        <p className="text-[9.5pt] text-neutral-600 jp-keep">
           <span className="font-semibold">{plural(videos.length, "video")}</span>
           {videoCaptions.length > 0 ? `: ${videoCaptions.join(" · ")}` : null}
         </p>
@@ -356,11 +387,11 @@ function SessionEntry({ record, students }: { record: SessionRecord; students: J
   const away = students.filter((person) => !presentIds.has(person.id));
   return (
     <EntryShell at={record.startsAt} kind="Meeting">
-      <h4 className="text-[12.5pt] leading-snug font-bold">
+      <h4 className="text-[12.5pt] leading-snug font-bold jp-keep">
         {headline === label ? label : `${label} · ${headline}`}
       </h4>
       {record.attendees.length > 0 ? (
-        <p>
+        <p className="jp-keep">
           <span className="font-semibold">
             Here, {record.attendees.length} of {students.length || record.attendees.length}:
           </span>{" "}
@@ -378,7 +409,7 @@ function SessionEntry({ record, students }: { record: SessionRecord; students: J
       <NoteGroup heading="Next time" items={record.actions} />
       <NoteGroup heading="Other notes" items={record.otherNotes} />
       {record.robot.length > 0 ? (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 jp-keep">
           <span className="font-semibold">Robot update:</span>
           {record.robot.map((item) => (
             <span key={item.missionId} className="inline-flex items-center gap-1">
@@ -389,9 +420,9 @@ function SessionEntry({ record, students }: { record: SessionRecord; students: J
         </p>
       ) : null}
       {record.missionNotes.length > 0 ? (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-1 jp-flow">
           {record.missionNotes.map((note) => (
-            <li key={note.id}>
+            <li key={note.id} className="jp-keep">
               <span className="font-semibold">
                 {missionCode(note.missionNumber)} {note.missionName}:
               </span>{" "}
@@ -411,8 +442,8 @@ function MilestoneEntry({ entry, at }: { entry: JournalEntryItem; at: Date }) {
   const rest = entryDetail(entry);
   return (
     <EntryShell at={at} kind={session != null ? `Milestone · Session ${session}` : "Milestone"} milestone>
-      <h4 className="text-[12.5pt] leading-snug font-bold">{entryHeadline(entry)}</h4>
-      {rest ? <p className="whitespace-pre-wrap">{rest}</p> : null}
+      <h4 className="text-[12.5pt] leading-snug font-bold jp-keep">{entryHeadline(entry)}</h4>
+      {rest ? <p className="whitespace-pre-wrap jp-keep">{rest}</p> : null}
       <p className="text-[9.5pt] text-neutral-600">{entry.authorName}</p>
       <EntryMedia media={entry.media} />
     </EntryShell>
@@ -422,8 +453,8 @@ function MilestoneEntry({ entry, at }: { entry: JournalEntryItem; at: Date }) {
 function NoteEntry({ entry, at }: { entry: JournalEntryItem; at: Date }) {
   return (
     <EntryShell at={at} kind={`${entry.fromHome ? "Note from home" : "Note"} · ${entry.authorName}`}>
-      {entry.title ? <h4 className="text-[12pt] font-semibold">{entry.title}</h4> : null}
-      <p className="whitespace-pre-wrap">{entry.body}</p>
+      {entry.title ? <h4 className="text-[12pt] font-semibold jp-keep">{entry.title}</h4> : null}
+      <p className="whitespace-pre-wrap jp-keep">{entry.body}</p>
       <EntryMedia media={entry.media} />
     </EntryShell>
   );
@@ -442,7 +473,7 @@ function MatchPlanSection({ plan }: { plan: JudgingPacket["plan"] }) {
   const { steps, totals } = plan.view;
   return (
     <Section title="Match plan" className="break-before-page print:mt-0">
-      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 jp-keep">
         <p>
           <span className="text-[18pt] font-bold tabular-nums">{totals.points}</span>{" "}
           <span className="font-semibold text-neutral-600">pts</span>
@@ -451,15 +482,15 @@ function MatchPlanSection({ plan }: { plan: JudgingPacket["plan"] }) {
         <TimeUsed label="Worst" budget={totals.worst} />
       </div>
       {plan.updatedAt ? (
-        <p className="text-neutral-600">
+        <p className="text-neutral-600 jp-keep">
           Plan last changed {formatTeamStamp(plan.updatedAt)}
           {plan.updatedByName ? ` by ${plan.updatedByName}` : ""}
         </p>
       ) : null}
       {steps.length === 0 ? <p className="text-neutral-600">No runs planned yet.</p> : null}
-      <ol className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-3 jp-flow">
         {steps.map((step) => (
-          <li key={step.kind === "run" ? step.run.id : `change-${step.runId}`} className="break-inside-avoid">
+          <li key={step.kind === "run" ? step.run.id : `change-${step.runId}`} className="jp-keep">
             {step.kind === "run" ? <RunStep view={step} /> : <ToolChangeStep view={step} />}
           </li>
         ))}
@@ -489,7 +520,7 @@ function RunStep({ view }: { view: RunView }) {
   const named = SLOTS.filter((slot) => run.loadout[slot]);
   return (
     <article className="grid gap-4 border-l-8 py-1 pl-3 sm:grid-cols-[1fr_2.6in]" style={{ borderLeftColor: color }}>
-      <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5 jp-flow">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-[13pt] font-bold">{run.launcher ? `Run ${number} · ${run.launcher}` : `Run ${number}`}</h3>
           <span className="shrink-0 font-bold tabular-nums">{points} pts</span>
@@ -564,7 +595,7 @@ function RunMat({ view }: { view: RunView }) {
   );
   const points = run.path.map((point) => `${point.x},${point.y}`).join(" ");
   return (
-    <figure className="flex flex-col gap-1">
+    <figure className="flex flex-col gap-1 jp-keep">
       <div
         className="relative overflow-hidden rounded-md border border-neutral-300"
         style={{ aspectRatio: `${MAT_WIDTH} / ${MAT_HEIGHT}` }}
@@ -614,7 +645,7 @@ function RunMat({ view }: { view: RunView }) {
 function ToolChangeStep({ view }: { view: ToolChangeView }) {
   const { toolChange, swaps, move } = view;
   return (
-    <article className="flex flex-col gap-0.5 rounded-md border-2 border-dashed border-neutral-300 px-3 py-2">
+    <article className="flex flex-col gap-0.5 rounded-md border-2 border-dashed border-neutral-300 px-3 py-2 jp-keep">
       <p className="flex items-baseline justify-between gap-2">
         <span className="font-semibold">Tool change</span>
         <span className="text-neutral-600 tabular-nums">
