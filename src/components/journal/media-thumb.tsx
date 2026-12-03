@@ -11,6 +11,10 @@ export function isVideo(contentType: string) {
   return contentType.startsWith("video/");
 }
 
+export function mediaThumbSrc(id: string) {
+  return `/media/${id}/thumb`;
+}
+
 /**
  * A photo or video from the auth-gated /media route. With `onOpen` the tile is a button that
  * opens the lightbox; without it, videos load only after a tap and play in place. Video tiles
@@ -48,7 +52,7 @@ export function MediaThumb({
           // Auth-gated app route; not a public CDN URL.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`/media/${id}`}
+            src={mediaThumbSrc(id)}
             alt=""
             loading="lazy"
             decoding="async"
@@ -71,7 +75,7 @@ export function MediaThumb({
         {/* Auth-gated app route; not a public CDN URL. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={`/media/${id}`}
+          src={mediaThumbSrc(id)}
           alt={label}
           loading="lazy"
           decoding="async"
