@@ -11,7 +11,7 @@ import { getRealtime, realtimeUrl } from "@/lib/realtime";
 import { isCoach } from "@/lib/roles";
 import { getSession, needsDisplayName, needsPasswordChange } from "@/lib/session";
 
-import { applyOp, parsePlan, SEED_PLAN, type PlanBatch } from "./plan";
+import { applyOp, parsePlan, SEED_PLAN, type MatchPlan, type PlanBatch } from "./plan";
 
 const PLAN_ID = "default";
 const MAX_SAVE_ATTEMPTS = 5;
@@ -92,6 +92,20 @@ export async function loadLivePlan(viewer: Readonly<{ id: string; role?: string 
 
 export function sealSharedPlan(): Promise<SealedLiveQuery<SharedPlanRow>> {
   return getRealtime().seal({ query: sharedPlanQuery() });
+}
+
+export type PlanSnapshot = Readonly<{ plan: MatchPlan; updatedAt: Date | null; updatedByName: string | null }>;
+
+export async function readPlanSnapshot(): Promise<PlanSnapshot> {
+  const [row] = await getDb()
+    .select({ plan: matchPlan.plan, updatedAt: matchPlan.updatedAt, updatedByName: user.name })
+    .from(matchPlan)
+    .leftJoin(user, eq(user.id, matchPlan.updatedById))
+    .where(eq(matchPlan.id, PLAN_ID));
+  if (!row) return { plan: SEED_PLAN, updatedAt: null, updatedByName: null };
+  const plan = parsePlan(row.plan);
+  if (!plan) throw new Error("The shared match plan row is not a valid plan.");
+  return { plan, updatedAt: row.updatedAt, updatedByName: row.updatedByName };
 }
 
 /**
