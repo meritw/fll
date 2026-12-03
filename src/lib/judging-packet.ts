@@ -31,15 +31,12 @@ export type JudgingPacketInput = {
   plan: PlanSnapshot;
 };
 
-export type AttendanceTotal = { id: string; name: string; here: number; of: number };
-
 export type PacketMedia = { id: string; caption: string | null };
 
 export type JudgingPacket = {
   today: string;
   season: { summary: string; dates: SeasonPoint[]; stats: JournalStat[] };
   missions: Pick<BoardMission, "number" | "name" | "status">[];
-  attendance: AttendanceTotal[];
   months: TimelineMonth<TimelineItem>[];
   students: { id: string; name: string }[];
   plan: { view: PlanView; updatedAt: Date | null; updatedByName: string | null };
@@ -54,7 +51,6 @@ export function buildJudgingPacket(input: JudgingPacketInput): JudgingPacket {
     today,
     firstMeetingDay: starts.length > 0 ? teamDateKey(new Date(Math.min(...starts))) : null,
   });
-  const attendanceMeetings = records.filter((record) => record.attendees.length > 0);
   const oldestFirst = buildJournalTimeline({ records, entries, homeMedia: input.homeMedia }).sort(
     (left, right) => left.at.getTime() - right.at.getTime(),
   );
@@ -73,13 +69,6 @@ export function buildJudgingPacket(input: JudgingPacketInput): JudgingPacket {
       }),
     },
     missions: board,
-    attendance: students.map((student) => ({
-      id: student.id,
-      name: student.name,
-      here: attendanceMeetings.filter((record) => record.attendees.some((person) => person.id === student.id))
-        .length,
-      of: attendanceMeetings.length,
-    })),
     months: groupByMonth(oldestFirst),
     students,
     plan: { view: viewPlan(plan.plan), updatedAt: plan.updatedAt, updatedByName: plan.updatedByName },
