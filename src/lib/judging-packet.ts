@@ -33,7 +33,7 @@ export type JudgingPacketInput = {
 
 export type AttendanceTotal = { id: string; name: string; here: number; of: number };
 
-export type MediaSummary = { photos: number; videos: number; captions: string[] };
+export type PacketMedia = { id: string; caption: string | null };
 
 export type JudgingPacket = {
   today: string;
@@ -86,10 +86,13 @@ export function buildJudgingPacket(input: JudgingPacketInput): JudgingPacket {
   };
 }
 
-export function summarizeMedia(media: readonly { contentType: string; caption: string | null }[]): MediaSummary {
-  return {
-    photos: media.filter((item) => item.contentType.startsWith("image/")).length,
-    videos: media.filter((item) => item.contentType.startsWith("video/")).length,
-    captions: media.map((item) => item.caption?.trim() ?? "").filter(Boolean),
-  };
+export function splitMedia(media: readonly { id: string; contentType: string; caption: string | null }[]): {
+  photos: PacketMedia[];
+  videos: PacketMedia[];
+} {
+  const ofType = (prefix: string) =>
+    media
+      .filter((item) => item.contentType.startsWith(prefix))
+      .map((item) => ({ id: item.id, caption: item.caption?.trim() || null }));
+  return { photos: ofType("image/"), videos: ofType("video/") };
 }
