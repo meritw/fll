@@ -1,8 +1,9 @@
 import Image from "next/image";
 import { cn } from "cn";
 
+import { mediaThumbSrc } from "@/components/journal/media-thumb";
 import { entryDetail, entryHeadline, type JournalEntryItem } from "@/lib/journal";
-import { summarizeMedia, type JudgingPacket } from "@/lib/judging-packet";
+import { splitMedia, type JudgingPacket } from "@/lib/judging-packet";
 import type { TimelineItem } from "@/lib/journal-timeline";
 import type { HomeMediaItem } from "@/lib/media";
 import { sessionHeadline, sessionLabel, type SessionRecord } from "@/lib/meetings";
@@ -314,17 +315,37 @@ function NoteGroup({
   );
 }
 
-function MediaLine({ media }: { media: readonly { contentType: string; caption: string | null }[] }) {
-  if (media.length === 0) return null;
-  const { photos, videos, captions } = summarizeMedia(media);
-  const counts = [photos > 0 ? plural(photos, "photo") : null, videos > 0 ? plural(videos, "video") : null]
-    .filter(Boolean)
-    .join(", ");
+function EntryMedia({ media }: { media: readonly { id: string; contentType: string; caption: string | null }[] }) {
+  const { photos, videos } = splitMedia(media);
+  const videoCaptions = videos.flatMap((video) => (video.caption ? [`“${video.caption}”`] : []));
   return (
-    <p className="text-[9.5pt] text-neutral-600">
-      <span className="font-semibold">{counts}</span>
-      {captions.length > 0 ? `: ${captions.map((caption) => `“${caption}”`).join(" · ")}` : null}
-    </p>
+    <>
+      {photos.length > 0 ? (
+        <div className="grid grid-cols-4 gap-2">
+          {photos.map((photo) => (
+            <figure key={photo.id} className="flex flex-col gap-1 break-inside-avoid">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-md border border-neutral-300 bg-neutral-100">
+                <Image
+                  src={mediaThumbSrc(photo.id)}
+                  alt={photo.caption ?? "Team photo"}
+                  fill
+                  unoptimized
+                  loading="eager"
+                  className="object-cover"
+                />
+              </div>
+              {photo.caption ? <figcaption className="text-[9pt] text-neutral-600">{photo.caption}</figcaption> : null}
+            </figure>
+          ))}
+        </div>
+      ) : null}
+      {videos.length > 0 ? (
+        <p className="text-[9.5pt] text-neutral-600">
+          <span className="font-semibold">{plural(videos.length, "video")}</span>
+          {videoCaptions.length > 0 ? `: ${videoCaptions.join(" · ")}` : null}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -380,7 +401,7 @@ function SessionEntry({ record, students }: { record: SessionRecord; students: J
           ))}
         </ul>
       ) : null}
-      <MediaLine media={record.media} />
+      <EntryMedia media={record.media} />
     </EntryShell>
   );
 }
@@ -393,7 +414,7 @@ function MilestoneEntry({ entry, at }: { entry: JournalEntryItem; at: Date }) {
       <h4 className="text-[12.5pt] leading-snug font-bold">{entryHeadline(entry)}</h4>
       {rest ? <p className="whitespace-pre-wrap">{rest}</p> : null}
       <p className="text-[9.5pt] text-neutral-600">{entry.authorName}</p>
-      <MediaLine media={entry.media} />
+      <EntryMedia media={entry.media} />
     </EntryShell>
   );
 }
@@ -403,7 +424,7 @@ function NoteEntry({ entry, at }: { entry: JournalEntryItem; at: Date }) {
     <EntryShell at={at} kind={`${entry.fromHome ? "Note from home" : "Note"} · ${entry.authorName}`}>
       {entry.title ? <h4 className="text-[12pt] font-semibold">{entry.title}</h4> : null}
       <p className="whitespace-pre-wrap">{entry.body}</p>
-      <MediaLine media={entry.media} />
+      <EntryMedia media={entry.media} />
     </EntryShell>
   );
 }
@@ -412,7 +433,7 @@ function HomeMediaEntry({ media, at }: { media: HomeMediaItem[]; at: Date }) {
   const uploaders = [...new Set(media.map((item) => item.uploaderName))];
   return (
     <EntryShell at={at} kind={`From home · ${uploaders.join(", ")}`}>
-      <MediaLine media={media} />
+      <EntryMedia media={media} />
     </EntryShell>
   );
 }

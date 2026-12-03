@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildJudgingPacket, summarizeMedia, type JudgingPacket, type JudgingPacketInput } from "./judging-packet";
+import { buildJudgingPacket, splitMedia, type JudgingPacket, type JudgingPacketInput } from "./judging-packet";
 import type { JournalEntryItem } from "./journal";
 import type { TimelineItem } from "./journal-timeline";
 import type { HomeMediaItem } from "./media";
@@ -294,16 +294,26 @@ describe("judging packet match plan", () => {
   });
 });
 
-describe("summarizeMedia", () => {
-  it("counts photos and videos and keeps only real captions, trimmed", () => {
+describe("splitMedia", () => {
+  it("splits photos from videos in order, trims captions, and drops other files", () => {
     assert.deepEqual(
-      summarizeMedia([
-        { contentType: "image/jpeg", caption: " Robot run " },
-        { contentType: "image/heic", caption: null },
-        { contentType: "video/mp4", caption: "   " },
-        { contentType: "video/quicktime", caption: "Final run" },
+      splitMedia([
+        { id: "v1", contentType: "video/mp4", caption: "   " },
+        { id: "p1", contentType: "image/jpeg", caption: " Robot run " },
+        { id: "f1", contentType: "application/pdf", caption: "Rubric" },
+        { id: "p2", contentType: "image/heic", caption: null },
+        { id: "v2", contentType: "video/quicktime", caption: "Final run" },
       ]),
-      { photos: 2, videos: 2, captions: ["Robot run", "Final run"] },
+      {
+        photos: [
+          { id: "p1", caption: "Robot run" },
+          { id: "p2", caption: null },
+        ],
+        videos: [
+          { id: "v1", caption: null },
+          { id: "v2", caption: "Final run" },
+        ],
+      },
     );
   });
 });
