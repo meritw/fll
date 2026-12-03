@@ -4,7 +4,7 @@ import { cn } from "cn";
 
 import { MediaGroup } from "@/components/journal/media-group";
 import { StatusPill } from "@/components/journal/status-pill";
-import { entryHeadline, type JournalEntryItem } from "@/lib/journal";
+import { entryDetail, entryHeadline, type JournalEntryItem } from "@/lib/journal";
 import { sessionHeadline, sessionLabel, type SessionRecord } from "@/lib/meetings";
 import { missionCode } from "@/lib/mission-status";
 import { TEAM_TIME_ZONE } from "@/lib/timezone";
@@ -305,9 +305,7 @@ export function MilestoneCard({
   entry: Pick<JournalEntryItem, "title" | "body" | "relatedMeeting" | "authorName" | "media">;
 }) {
   const headline = entryHeadline(entry);
-  const rest = entry.title?.trim()
-    ? entry.body.trim()
-    : entry.body.trim().split("\n").slice(1).join("\n").trim();
+  const rest = entryDetail(entry);
   return (
     <article className="flex items-start gap-4 rounded-3xl bg-milestone p-5 text-white">
       <Star className="size-9 shrink-0 text-milestone-accent" strokeWidth={1.8} aria-hidden />

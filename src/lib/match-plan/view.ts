@@ -120,6 +120,10 @@ export function suggestedPath(run: Run): PathPoint[] {
   return [HOME_ANCHORS[run.start], ...pins, HOME_ANCHORS[run.end]];
 }
 
+export function swapChange({ off, on }: Swap): string {
+  return !off ? `put on ${on}` : !on ? `take off ${off}` : `${off} → ${on}`;
+}
+
 export function formatMatchClock(sec: number): string {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 }

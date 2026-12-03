@@ -54,6 +54,11 @@ export function entryHeadline(entry: { title: string | null; body: string }) {
   return first.length > 90 ? `${first.slice(0, 87).trimEnd()}…` : first;
 }
 
+export function entryDetail(entry: { title: string | null; body: string }) {
+  const body = entry.body.trim();
+  return entry.title?.trim() ? body : body.split("\n").slice(1).join("\n").trim();
+}
+
 export async function createJournalEntry(input: {
   authorId: string;
   body: string;

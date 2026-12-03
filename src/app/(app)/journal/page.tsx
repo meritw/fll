@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bot, Camera, CircleCheck, Pencil } from "lucide-react";
+import { Bot, Camera, CircleCheck, Pencil, Printer } from "lucide-react";
 import { cn } from "cn";
 
 import { JumpToMonth } from "@/components/journal/jump-to-month";
@@ -187,6 +187,13 @@ export default async function JournalPage({ searchParams }: PageProps) {
             down to see how far we&apos;ve come.
           </p>
         </div>
+        <Link
+          href="/journal/judging"
+          className="inline-flex min-h-11 items-center gap-2 self-start rounded-xl bg-muted px-4 text-base font-medium hover:bg-foreground/10"
+        >
+          <Printer className="size-5" aria-hidden />
+          Print for judging
+        </Link>
         <SeasonCard
           points={points}
           today={todayDay}
