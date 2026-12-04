@@ -35,7 +35,7 @@ import {
   type GitFs,
 } from "./fs";
 import { TEAM_PROJECT_ID, UPLOAD_NOTE_REQUIRED_ERROR } from "./constants";
-import { mergeTrees } from "./merge";
+import { commitResolution } from "./resolve";
 import {
   downloadZipComment,
   isUnchangedTeamDownload,
@@ -705,47 +705,23 @@ async function finalizeResolvedUpload(input: {
     return { error: "Still has open conflicts." };
   }
 
-  const zipBytes = await getStorageObjectBytes(upload.objectKey);
-  if (!zipBytes) {
-    return { error: "Original upload zip is missing." };
+  if (!upload.resultCommitSha) {
+    return { error: "Upload is missing a commit sha." };
   }
-  const theirs = await unzipProjectFiles(zipBytes);
   const { fs, vol, dir, project } = await loadRepo();
   if (!project.headSha) {
     return { error: "Team project has no HEAD." };
   }
 
-  const ours = await treeAtCommit(fs, dir, project.headSha);
-  let base: Map<string, Uint8Array>;
-  if (upload.baseSha) {
-    try {
-      base = await treeAtCommit(fs, dir, upload.baseSha);
-    } catch {
-      base = new Map(ours);
-    }
-  } else {
-    base = new Map(ours);
-  }
-
-  // Re-merge auto paths, then overlay coach resolutions for conflict paths.
-  // A conflict is omitted from the merge result. Keep the tip file until the
-  // coach's choice replaces it, so a resolution cannot delete a teammate file.
-  const { result } = mergeTrees(base, ours, theirs);
-  for (const [path, bytes] of ours) {
-    if (!result.has(path)) {
-      result.set(path, bytes);
-    }
-  }
+  const resolutions = new Map<string, Uint8Array | null>();
   for (const conflict of conflicts) {
-    const bytes = await loadSideBytes({
-      content: conflict.resolvedContent,
-      objectKey: conflict.resolvedObjectKey,
-    });
-    if (bytes) {
-      result.set(conflict.path, bytes);
-    } else {
-      result.delete(conflict.path);
-    }
+    resolutions.set(
+      conflict.path,
+      await loadSideBytes({
+        content: conflict.resolvedContent,
+        objectKey: conflict.resolvedObjectKey,
+      }),
+    );
   }
 
   const author = authorFromUser({
@@ -753,31 +729,39 @@ async function finalizeResolvedUpload(input: {
     name: input.coachName,
     email: input.coachEmail,
   });
-  const message = `Resolve conflicts from: ${upload.message || upload.fileName}`;
-  await replaceWorkingTree(fs, result, dir);
-  const sha = await stageAllAndCommit({
+  const label = upload.message || upload.fileName;
+  const committed = await commitResolution({
     fs,
     dir,
-    message,
+    openSha: upload.resultCommitSha,
+    headSha: project.headSha,
+    resolutions,
+    message: `Resolve conflicts from: ${label}`,
+    laterMessage: `Keep newer team changes after: ${label}`,
     name: author.name,
     email: author.email,
   });
+  const sha = committed.headSha;
   await persistRepo(vol, project.id, sha);
 
+  const started = Date.now();
   await db
     .update(teamProjectUpload)
     .set({ status: "merged", resultCommitSha: sha })
     .where(eq(teamProjectUpload.id, upload.id));
-  await db.insert(teamProjectCommit).values({
-    id: crypto.randomUUID(),
-    projectId: project.id,
-    sha,
-    parentSha: project.headSha,
-    baseSha: upload.baseSha,
-    message,
-    uploadedById: input.coachUserId,
-    uploadObjectKey: upload.objectKey,
-  });
+  await db.insert(teamProjectCommit).values(
+    committed.commits.map((commit, index) => ({
+      id: crypto.randomUUID(),
+      projectId: project.id,
+      sha: commit.sha,
+      parentSha: commit.parentSha,
+      baseSha: upload.baseSha,
+      message: commit.message,
+      uploadedById: input.coachUserId,
+      uploadObjectKey: upload.objectKey,
+      createdAt: new Date(started + index),
+    })),
+  );
 
   return { sha };
 }
